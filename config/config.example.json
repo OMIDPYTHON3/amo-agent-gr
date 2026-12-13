@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "active_provider": "openai",
+  "active_character": null,
+  "providers": {
+    "openai": {
+      "name": "openai",
+      "type": "openai",
+      "enabled": true,
+      "api_key": "env:OPENAI_API_KEY",
+      "model": "gpt-4o-mini",
+      "timeout": 120,
+      "streaming": true,
+      "tool_calling": true,
+      "params": {
+        "temperature": 0.7,
+        "max_tokens": 800
+      },
+      "model_params": {
+        "gpt-4o-mini": {
+          "top_p": 0.9
+        }
+      }
+    },
+    "ollama": {
+      "name": "ollama",
+      "type": "ollama",
+      "enabled": true,
+      "base_url": "http://127.0.0.1:11434/v1",
+      "model": "llama3.1",
+      "params": {
+        "temperature": 0.8
+      }
+    }
+  },
+  "presets": {
+    "creative": {
+      "temperature": 0.9,
+      "top_p": 0.95
+    },
+    "precise": {
+      "temperature": 0.1,
+      "top_p": 0.7
+    }
+  },
+  "search": {
+    "provider": "brave",
+    "api_key": "env:BRAVE_SEARCH_API_KEY",
+    "max_results": 5,
+    "timeout": 20
+  },
+  "notifications": {
+    "ntfy": {
+      "enabled": false,
+      "server_url": "https://ntfy.sh",
+      "topic": "",
+      "token": "env:NTFY_TOKEN",
+      "priority": "default",
+      "tags": ["robot"]
+    },
+    "telegram": {
+      "enabled": false,
+      "bot_token": "env:TELEGRAM_BOT_TOKEN",
+      "chat_id": "env:TELEGRAM_CHAT_ID"
+    },
+    "quiet_hours": {
+      "enabled": true,
+      "start": "22:00",
+      "end": "08:00",
+      "timezone": null
+    },
+    "include_content": false
+  },
+  "security": {
+    "permissions": {
+      "local": "allow",
+      "web.search": "allow",
+      "web.read": "allow",
+      "browser": "allow",
+      "memory.read": "allow",
+      "memory.write": "ask",
+      "notification": "ask",
+      "scheduler": "ask",
+      "filesystem": "deny",
+      "shell": "deny",
+      "code.exec": "deny",
+      "external.messaging": "deny"
+    },
+    "max_tool_seconds": 60,
+    "max_tool_output_chars": 20000,
+    "audit_log": true
+  },
+  "scheduler": {
+    "enabled": true,
+    "timezone": null,
+    "max_concurrent_tasks": 2,
+    "daily_api_budget": 200000,
+    "missed_task_grace_minutes": 180,
+    "default_quiet_hours": {
+      "enabled": true,
+      "start": "22:00",
+      "end": "08:00",
+      "timezone": null
+    }
+  },
+  "plugins": {
+    "enabled": true,
+    "paths": [],
+    "disabled": [],
+    "settings": {}
+  },
+  "ui": {
+    "theme": "opencode-dark",
+    "stream": true,
+    "show_token_usage": true,
+    "history_limit": 40
+  }
+}
