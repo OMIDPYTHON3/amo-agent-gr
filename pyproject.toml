@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "amo-agent-gr"
+version = "0.1.0"
+description = "Autonomous multi-character virtual companion agent for Termux"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [{ name = "amo-agent-gr contributors" }]
+keywords = ["agent", "ai", "companion", "termux", "tui", "llm"]
+dependencies = [
+  "textual>=0.80",
+  "rich>=13.7",
+  "httpx>=0.27",
+  "pydantic>=2.7",
+  "apscheduler>=3.10,<4",
+  "beautifulsoup4>=4.12",
+]
+
+[project.optional-dependencies]
+browser = ["playwright>=1.44"]
+dev = ["pytest>=8", "pytest-asyncio>=0.23"]
+
+[project.scripts]
+amo-agent-gr = "amo_agent.cli.app:main"
+
+[tool.setuptools.packages.find]
+include = ["amo_agent*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"

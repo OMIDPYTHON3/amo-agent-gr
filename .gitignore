@@ -1,0 +1,48 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Runtime data: databases, memories, logs, exports, plugins installed by the user
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.log
+audit.jsonl
+exports/
+memory-export-*.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# TUI / terminal artifacts
+*.cast
+screenshots/*.png
+
+# Playwright
+playwright-report/
+test-results/
+.playwright/
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+*.swp
+*~
