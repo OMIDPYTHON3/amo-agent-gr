@@ -49,28 +49,6 @@
     "max_results": 5,
     "timeout": 20
   },
-  "notifications": {
-    "ntfy": {
-      "enabled": false,
-      "server_url": "https://ntfy.sh",
-      "topic": "",
-      "token": "env:NTFY_TOKEN",
-      "priority": "default",
-      "tags": ["robot"]
-    },
-    "telegram": {
-      "enabled": false,
-      "bot_token": "env:TELEGRAM_BOT_TOKEN",
-      "chat_id": "env:TELEGRAM_CHAT_ID"
-    },
-    "quiet_hours": {
-      "enabled": true,
-      "start": "22:00",
-      "end": "08:00",
-      "timezone": null
-    },
-    "include_content": false
-  },
   "security": {
     "permissions": {
       "local": "allow",
@@ -79,7 +57,6 @@
       "browser": "allow",
       "memory.read": "allow",
       "memory.write": "ask",
-      "notification": "ask",
       "scheduler": "ask",
       "filesystem": "deny",
       "shell": "deny",

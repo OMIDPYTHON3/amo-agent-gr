@@ -41,7 +41,6 @@ class AgentRuntime:
         tools: ToolRegistry,
         personality: PersonalityEngine,
         usage: UsageTracker | None = None,
-        notifier: Any = None,
         events: EventBus | None = None,
         tool_context: ToolContext | None = None,
         max_concurrent: int = 2,
@@ -54,7 +53,6 @@ class AgentRuntime:
         self.tools = tools
         self.personality = personality
         self.usage = usage
-        self.notifier = notifier
         self.events = events
         self.tool_context = tool_context or ToolContext()
         self._semaphore = asyncio.Semaphore(max_concurrent)
@@ -209,18 +207,6 @@ class AgentRuntime:
             self._gates.pop(task_id, None)
             self._cancels.pop(task_id, None)
         final = self.tasks.get(task_id)
-        if final is not None and self.notifier is not None and final.status in (
-            TaskStatus.completed,
-            TaskStatus.failed,
-        ):
-            event = "task_completed" if final.status == TaskStatus.completed else "error"
-            title = f"{character.name}: task {'complete' if final.status == TaskStatus.completed else 'failed'}"
-            await self.notifier.send(
-                title,
-                "Open amo-agent-gr for details." if final.status == TaskStatus.completed else "An autonomous task failed; open the app for details.",
-                character=character,
-                event=event,
-            )
         log.info("Task %s finished in %.2fs", task_id, time.monotonic() - started)
         return final or task
 

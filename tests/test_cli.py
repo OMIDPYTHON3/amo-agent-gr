@@ -13,7 +13,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 def test_parser_has_all_commands():
     parser = build_parser()
     help_text = parser.format_help()
-    for command in ("chat", "character", "provider", "task", "memory", "scheduler", "notify", "plugin", "config", "doctor"):
+    for command in ("chat", "character", "provider", "task", "memory", "scheduler", "plugin", "config", "doctor"):
         assert command in help_text
 
 

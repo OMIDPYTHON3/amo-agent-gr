@@ -83,7 +83,6 @@ class ToolContext:
 
     character: Any = None
     memory: Any = None
-    notifier: Any = None
     scheduler: Any = None
     search: Any = None
     browser: Any = None

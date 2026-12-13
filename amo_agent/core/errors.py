@@ -60,7 +60,3 @@ class BudgetExceeded(AmoError):
 
 class BrowserUnavailable(AmoError):
     """Browser automation is not available in this environment."""
-
-
-class NotificationError(AmoError):
-    """A notification channel failed."""

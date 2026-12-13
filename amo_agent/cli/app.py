@@ -251,10 +251,6 @@ def build_parser() -> argparse.ArgumentParser:
         command = scheduler_sub.add_parser(name, help=text)
         command.add_argument("job_id")
 
-    notify = sub.add_parser("notify", help="Notification utilities")
-    notify_sub = notify.add_subparsers(dest="notify_command", required=True)
-    notify_sub.add_parser("test", help="Send a test notification (ignores quiet hours)")
-
     config = sub.add_parser("config", help="Configuration utilities")
     config_sub = config.add_subparsers(dest="config_command", required=True)
     config_sub.add_parser("paths", help="Show data/config paths")
@@ -865,7 +861,7 @@ async def cmd_scheduler(args: argparse.Namespace) -> int:
                 args.activity,
                 args.cron,
                 timezone=args.timezone,
-                quiet_hours=character.notification_preferences.quiet_hours.model_dump(mode="json"),
+                quiet_hours=character.quiet_hours.model_dump(mode="json"),
                 payload={"prompt": args.prompt},
             )
             console.print(f"Added job {job.id}.")
@@ -889,17 +885,6 @@ async def cmd_scheduler(args: argparse.Namespace) -> int:
             console.print("Done.")
             return 0
     return 0
-
-
-async def cmd_notify(args: argparse.Namespace) -> int:
-    async with app_context(args) as context:
-        results = await context.notifier.test()
-        if not results:
-            console.print("[yellow]No notification channels are enabled/configured.[/yellow]")
-            return 1
-        for result in results:
-            console.print(f"{result.channel}: {result.status} {result.detail}")
-        return 0 if any(result.status == "sent" for result in results) else 1
 
 
 async def cmd_plugin(args: argparse.Namespace) -> int:
@@ -1000,8 +985,6 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         add("configuration", True, str(_config_arg(args) or config_path()))
         add("LLM provider configured", bool(config.providers), f"{len(config.providers)} provider(s)", False)
         add("web search configured", bool(config.search.provider), config.search.provider or "not configured", False)
-        notification_ready = config.notifications.ntfy.enabled or config.notifications.telegram.enabled
-        add("notifications configured", notification_ready, "", False)
     except Exception as exc:  # noqa: BLE001
         add("configuration", False, str(exc))
     try:
@@ -1039,8 +1022,6 @@ async def dispatch(args: argparse.Namespace) -> int:
         return await cmd_memory(args)
     if command == "scheduler":
         return await cmd_scheduler(args)
-    if command == "notify":
-        return await cmd_notify(args)
     if command == "plugin":
         return await cmd_plugin(args)
     if command == "config":

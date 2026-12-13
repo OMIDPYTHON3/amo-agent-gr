@@ -1,4 +1,4 @@
-"""Built-in tools: clock, calculator, memory, notifications, scheduler, web."""
+"""Built-in tools: clock, calculator, memory, scheduler, web."""
 
 from __future__ import annotations
 
@@ -152,29 +152,8 @@ async def _memory_write(arguments: dict[str, Any], context: ToolContext) -> Tool
 
 
 # --------------------------------------------------------------------------
-# Notifications / scheduler
+# Scheduler
 # --------------------------------------------------------------------------
-async def _notify(arguments: dict[str, Any], context: ToolContext) -> ToolResult:
-    if context.notifier is None:
-        return ToolResult.failure("Notifications are not configured")
-    title = str(arguments.get("title") or "amo-agent-gr")
-    message = str(arguments.get("message") or "")
-    priority = str(arguments.get("priority") or "default")
-    tags = arguments.get("tags") or []
-    results = await context.notifier.send(
-        title,
-        message,
-        character=context.character,
-        event="character_activity",
-        priority=priority,
-        tags=tags if isinstance(tags, list) else [],
-    )
-    if not results:
-        return ToolResult.failure("No notification channel is enabled or allowed right now")
-    summary = ", ".join(f"{item.channel}:{item.status}" for item in results)
-    return ToolResult.success(f"Notification sent ({summary})", results=[item.__dict__ for item in results])
-
-
 async def _scheduler_info(arguments: dict[str, Any], context: ToolContext) -> ToolResult:
     if context.scheduler is None:
         return ToolResult.failure("Scheduler is not available")
@@ -294,22 +273,6 @@ def build_builtin_tools() -> list[Tool]:
             },
             _memory_write,
             permission="memory.write",
-        ),
-        FunctionTool(
-            "notify",
-            "Send a notification through the configured ntfy/Telegram channels.",
-            {
-                "type": "object",
-                "properties": {
-                    "title": {"type": "string"},
-                    "message": {"type": "string"},
-                    "priority": {"type": "string", "enum": ["min", "low", "default", "high", "max"]},
-                    "tags": {"type": "array"},
-                },
-                "required": ["title", "message"],
-            },
-            _notify,
-            permission="notification",
         ),
         FunctionTool(
             "scheduler",

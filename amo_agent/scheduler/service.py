@@ -86,13 +86,11 @@ class SchedulerService:
         config: SchedulerConfig,
         *,
         on_activity: ActivityCallback | None = None,
-        notifier: Any = None,
         usage: UsageTracker | None = None,
     ) -> None:
         self.db = db
         self.config = config
         self.on_activity = on_activity
-        self.notifier = notifier
         self.usage = usage or UsageTracker(db)
         self.tz = timezone_for(config.timezone)
         self._scheduler: AsyncIOScheduler | None = None
@@ -196,7 +194,7 @@ class SchedulerService:
         prefix = f"routine_{character.id}_"
         existing = {job.id: job for job in self.list_jobs(character_id=character.id) if job.id.startswith(prefix)}
         keep: set[str] = set()
-        quiet = character.notification_preferences.quiet_hours.model_dump(mode="json")
+        quiet = character.quiet_hours.model_dump(mode="json")
         for routine in character.daily_routine:
             job_id = f"{prefix}{routine.id}"
             keep.add(job_id)
@@ -330,12 +328,6 @@ class SchedulerService:
                     await self.on_activity(job)
             except Exception as exc:  # noqa: BLE001
                 log.exception("Scheduled activity %s failed: %s", job.name, exc)
-                if self.notifier is not None:
-                    await self.notifier.send(
-                        "Scheduled activity failed",
-                        f"{job.name} could not run.",
-                        event="error",
-                    )
             finally:
                 self.db.execute(
                     "UPDATE scheduled_jobs SET last_run=?, next_run=?, updated_at=? WHERE id=?",

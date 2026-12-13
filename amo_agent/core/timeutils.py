@@ -1,4 +1,4 @@
-"""Time and quiet-hours helpers shared by scheduler and notifications."""
+"""Time and quiet-hours helpers shared by the scheduler."""
 
 from __future__ import annotations
 

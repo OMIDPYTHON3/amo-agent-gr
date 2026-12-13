@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from amo_agent.core.config import QuietHours
 from amo_agent.core.utils import json_dumps, new_id, safe_json_loads, utcnow_iso
@@ -64,19 +64,11 @@ class BehaviorSettings(BaseModel):
 
 
 class NotificationPreferences(BaseModel):
-    enabled: bool = True
-    events: list[str] = Field(
-        default_factory=lambda: [
-            "task_completed",
-            "research",
-            "scheduled_conversation",
-            "error",
-            "daily_summary",
-            "character_activity",
-        ]
-    )
-    quiet_hours: QuietHours = Field(default_factory=QuietHours)
-    include_preview: bool = False
+    """Legacy per-character notification preferences (kept for migration only).
+
+    New installs never use this; the field is preserved so that profiles saved
+    by older versions still load. Quiet hours live in ``Character.quiet_hours``.
+    """
 
 
 class Character(BaseModel):
@@ -93,7 +85,8 @@ class Character(BaseModel):
     system_prompt: str = ""
     daily_routine: list[RoutineEntry] = Field(default_factory=list)
     behavior: BehaviorSettings = Field(default_factory=BehaviorSettings)
-    notification_preferences: NotificationPreferences = Field(default_factory=NotificationPreferences)
+    quiet_hours: QuietHours = Field(default_factory=QuietHours)
+    notification_preferences: NotificationPreferences | None = None
     provider_override: str | None = None
     model_override: str | None = None
     params_override: ModelParams = Field(default_factory=ModelParams)
@@ -115,6 +108,16 @@ class Character(BaseModel):
         if not value:
             raise ValueError("Character name cannot be empty")
         return value[:60]
+
+    @model_validator(mode="before")
+    @classmethod
+    def _migrate_notification_quiet_hours(cls, data: Any) -> Any:
+        """Migrate per-character quiet hours from legacy notification settings."""
+        if isinstance(data, dict):
+            legacy = data.get("notification_preferences")
+            if legacy and isinstance(legacy, dict) and legacy.get("quiet_hours") and not data.get("quiet_hours"):
+                data["quiet_hours"] = legacy["quiet_hours"]
+        return data
 
     def system_prompt_text(self) -> str:
         interests = ", ".join(self.interests) if self.interests else "conversation, ideas and everyday life"

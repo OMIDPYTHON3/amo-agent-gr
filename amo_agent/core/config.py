@@ -1,9 +1,10 @@
 """Application configuration models and persistence.
 
 The configuration is a single JSON file (0600) holding provider profiles,
-model presets, security policy, notifications, scheduler settings and UI
-preferences. Secrets may be stored directly or referenced from the
-environment as ``env:VARIABLE_NAME`` / ``${VARIABLE_NAME}``.
+model presets, security policy, scheduler settings and UI preferences.
+Secrets may be stored directly or referenced from the environment as
+``env:VARIABLE_NAME`` / ``${VARIABLE_NAME}``. No external notification
+services are used.
 """
 
 from __future__ import annotations
@@ -26,7 +27,6 @@ PERMISSIONS = (
     "browser",
     "memory.read",
     "memory.write",
-    "notification",
     "scheduler",
     "filesystem",
     "shell",
@@ -41,7 +41,6 @@ DEFAULT_PERMISSIONS: dict[str, str] = {
     "browser": "allow",
     "memory.read": "allow",
     "memory.write": "ask",
-    "notification": "ask",
     "scheduler": "ask",
     "filesystem": "deny",
     "shell": "deny",
@@ -132,43 +131,11 @@ def _looks_secret(key: str) -> bool:
     return any(word in lowered for word in ("key", "token", "secret", "auth", "password", "cookie"))
 
 
-class NtfyConfig(BaseModel):
-    enabled: bool = False
-    server_url: str = "https://ntfy.sh"
-    topic: str = ""
-    token: str | None = None
-    priority: str = "default"
-    tags: list[str] = Field(default_factory=lambda: ["robot"])
-
-
-class TelegramConfig(BaseModel):
-    enabled: bool = False
-    bot_token: str | None = None
-    chat_id: str | None = None
-
-
 class QuietHours(BaseModel):
     enabled: bool = True
     start: str = "22:00"
     end: str = "08:00"
     timezone: str | None = None  # None => local timezone
-
-
-class NotificationConfig(BaseModel):
-    ntfy: NtfyConfig = Field(default_factory=NtfyConfig)
-    telegram: TelegramConfig = Field(default_factory=TelegramConfig)
-    quiet_hours: QuietHours = Field(default_factory=QuietHours)
-    events: list[str] = Field(
-        default_factory=lambda: [
-            "task_completed",
-            "research",
-            "scheduled_conversation",
-            "error",
-            "daily_summary",
-            "character_activity",
-        ]
-    )
-    include_content: bool = False
 
 
 class SearchConfig(BaseModel):
@@ -191,12 +158,16 @@ class SecurityConfig(BaseModel):
     @field_validator("permissions")
     @classmethod
     def _validate_permissions(cls, value: dict[str, str]) -> dict[str, str]:
+        cleaned: dict[str, str] = {}
         for key, decision in value.items():
             if key not in PERMISSIONS:
-                raise ValueError(f"unknown permission {key!r}")
+                if key != "notification":
+                    raise ValueError(f"unknown permission {key!r}")
+                continue  # legacy "notification" permission from older configs is dropped
             if decision not in {"allow", "ask", "deny"}:
                 raise ValueError(f"permission {key!r} must be allow/ask/deny")
-        return value
+            cleaned[key] = decision
+        return cleaned
 
     def decision(self, permission: str) -> str:
         return self.permissions.get(permission, "deny")
@@ -236,7 +207,6 @@ class AppConfig(BaseModel):
     providers: dict[str, ProviderConfig] = Field(default_factory=dict)
     presets: dict[str, ModelParams] = Field(default_factory=dict)
     search: SearchConfig = Field(default_factory=SearchConfig)
-    notifications: NotificationConfig = Field(default_factory=NotificationConfig)
     security: SecurityConfig = Field(default_factory=SecurityConfig)
     scheduler: SchedulerConfig = Field(default_factory=SchedulerConfig)
     plugins: PluginConfig = Field(default_factory=PluginConfig)
@@ -278,12 +248,6 @@ class AppConfig(BaseModel):
         data = self.model_dump(mode="json")
         for name, provider in self.providers.items():
             data["providers"][name] = provider.public_dict()
-        ntfy = data.get("notifications", {}).get("ntfy", {})
-        if ntfy.get("token"):
-            ntfy["token"] = mask_secret(ntfy["token"])
-        telegram = data.get("notifications", {}).get("telegram", {})
-        if telegram.get("bot_token"):
-            telegram["bot_token"] = mask_secret(telegram["bot_token"])
         if data.get("search", {}).get("api_key"):
             data["search"]["api_key"] = mask_secret(data["search"]["api_key"])
         return data

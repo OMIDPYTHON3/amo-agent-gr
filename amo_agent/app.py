@@ -23,7 +23,6 @@ from amo_agent.core.events import EventBus
 from amo_agent.core.logging import get_logger, setup_logging
 from amo_agent.core.paths import config_path, ensure_runtime_dirs
 from amo_agent.memory.store import MemoryStore
-from amo_agent.notifications.notifier import NotificationManager
 from amo_agent.personality.engine import PersonalityEngine
 from amo_agent.plugins.manager import PluginManager
 from amo_agent.providers.registry import ProviderManager
@@ -61,7 +60,6 @@ class AppContext:
         context.memory = MemoryStore(context.db)
         context.personality = PersonalityEngine(context.db)
         context.usage = UsageTracker(context.db)
-        context.notifier = NotificationManager(config.notifications)
         context.search = SearchManager(config.search, db=context.db)
         context.fetcher = WebFetcher(config.search)
         context.browser_automation = BrowserAutomation()
@@ -80,12 +78,10 @@ class AppContext:
             context.db,
             config.scheduler,
             on_activity=context._handle_scheduled_activity,
-            notifier=context.notifier,
             usage=context.usage,
         )
         context.tool_context = ToolContext(
             memory=context.memory,
-            notifier=context.notifier,
             scheduler=context.scheduler,
             search=context.search,
             browser=context.fetcher,
@@ -103,7 +99,6 @@ class AppContext:
             tools=context.tools,
             personality=context.personality,
             usage=context.usage,
-            notifier=context.notifier,
             events=context.events,
             tool_context=context.tool_context,
             max_concurrent=config.scheduler.max_concurrent_tasks,
@@ -216,13 +211,8 @@ class AppContext:
             token_budget=8000,
         )
         final = await self.runtime.execute(task.id)
-        if final.status.value == "completed":
-            await self.notifier.send(
-                f"{character.name}: {job.name}",
-                "A scheduled activity finished. Open amo-agent-gr to see it.",
-                character=character,
-                event="scheduled_conversation",
-            )
+        if final.status.value != "completed":
+            log.warning("Scheduled activity %s finished with status %s", job.name, final.status.value)
 
     # -- shutdown ------------------------------------------------------
     async def close(self) -> None:
@@ -233,7 +223,6 @@ class AppContext:
                 await self.runtime.stop_all()
             finally:
                 await self.providers.close()
-                await self.notifier.aclose()
                 await self.search.aclose()
                 await self.fetcher.aclose()
                 await self.browser_automation.stop()

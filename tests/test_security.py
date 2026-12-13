@@ -38,9 +38,9 @@ async def test_permission_modes(tmp_path):
 
 
 async def test_ask_without_approver_is_denied():
-    manager = PermissionManager(security(**{"permissions": {**DEFAULT_PERMISSIONS, "notification": "ask"}}), audit=None)
+    manager = PermissionManager(security(**{"permissions": {**DEFAULT_PERMISSIONS, "scheduler": "ask"}}), audit=None)
     with pytest.raises(PermissionDenied):
-        await manager.require("notification", "notify")
+        await manager.require("scheduler", "scheduler_tool")
 
 
 async def test_approver_can_deny():
