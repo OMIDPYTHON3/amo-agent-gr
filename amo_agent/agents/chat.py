@@ -28,6 +28,7 @@ class ChatResponse:
     text: str
     usage: Usage
     tool_rounds: int = 0
+    thinking: str = ""
 
 
 class ChatService:
@@ -132,6 +133,7 @@ class ChatService:
         if on_delta is not None and provider.capabilities.streaming:
             request.stream = True
             content: list[str] = []
+            thinking = ""
             calls = []
             usage = Usage()
             async for chunk in provider.stream(request):
@@ -140,11 +142,15 @@ class ChatService:
                     emitted = on_delta(chunk.delta)
                     if inspect.isawaitable(emitted):
                         await emitted
+                if chunk.thinking:
+                    thinking = chunk.thinking
                 if chunk.tool_calls:
                     calls = chunk.tool_calls
                 if chunk.usage:
                     usage = chunk.usage
-            return CompletionResult(content="".join(content), tool_calls=calls, usage=usage)
+            return CompletionResult(
+                content="".join(content), tool_calls=calls, usage=usage, thinking=thinking
+            )
         result = await provider.complete(request)
         if on_delta is not None and result.content:
             emitted = on_delta(result.content)
@@ -176,6 +182,7 @@ class ChatService:
         total_usage = Usage()
         tool_rounds = 0
         final_text = ""
+        final_thinking = ""
 
         for round_index in range(max_rounds + 1):
             use_tools = tool_specs if round_index < max_rounds else []
@@ -207,6 +214,7 @@ class ChatService:
                     self.conversations.append(conversation.id, character.id, tool_message)
                 continue
             final_text = result.content
+            final_thinking = result.thinking
             if final_text:
                 self.conversations.append(
                     conversation.id, character.id, ChatMessage(role="assistant", content=final_text)
@@ -214,4 +222,4 @@ class ChatService:
             break
 
         await self._maybe_summarize(character, conversation)
-        return ChatResponse(text=final_text, usage=total_usage, tool_rounds=tool_rounds)
+        return ChatResponse(text=final_text, usage=total_usage, tool_rounds=tool_rounds, thinking=final_thinking)

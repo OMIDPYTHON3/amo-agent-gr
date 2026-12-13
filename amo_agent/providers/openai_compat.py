@@ -89,6 +89,7 @@ class OpenAICompatibleProvider(BaseProvider):
         message = choice.get("message") or {}
         content = normalize_content(message.get("content"))
         calls = parse_openai_tool_calls(message.get("tool_calls"))
+        thinking = normalize_content(message.get("reasoning_content") or message.get("reasoning"))
         usage = Usage.from_openai(data.get("usage"))
         if usage.total_tokens == 0:
             tool_text = "".join(json.dumps(call.arguments, ensure_ascii=False) for call in calls)
@@ -98,6 +99,7 @@ class OpenAICompatibleProvider(BaseProvider):
             tool_calls=calls,
             usage=usage,
             finish_reason=choice.get("finish_reason"),
+            thinking=thinking,
             raw=data,
             warnings=warnings,
         )
@@ -123,6 +125,7 @@ class OpenAICompatibleProvider(BaseProvider):
         finish_reason: str | None = None
         usage: Usage | None = None
         text_parts: list[str] = []
+        thinking_parts: list[str] = []
 
         async with self.http().stream(
             "POST",
@@ -162,6 +165,10 @@ class OpenAICompatibleProvider(BaseProvider):
                 if not delta and choice.get("message"):
                     delta = choice["message"]
                 text = normalize_content(delta.get("content"))
+                for key in ("reasoning_content", "reasoning"):
+                    reasoning = delta.get(key)
+                    if reasoning:
+                        thinking_parts.append(normalize_content(reasoning))
                 for fragment in delta.get("tool_calls") or []:
                     index = int(fragment.get("index", 0))
                     entry = tool_acc.setdefault(index, {"id": "", "name": "", "arguments": ""})
@@ -193,7 +200,10 @@ class OpenAICompatibleProvider(BaseProvider):
                 request.messages,
                 "".join(text_parts) + "".join(entry["arguments"] for entry in tool_acc.values()),
             )
-        yield StreamChunk(tool_calls=calls, usage=usage, finish_reason=finish_reason, done=True)
+        thinking = "".join(thinking_parts)
+        yield StreamChunk(
+            tool_calls=calls, usage=usage, finish_reason=finish_reason, thinking=thinking, done=True
+        )
 
     async def list_models(self) -> list[str]:
         path = self.config.models_path or "/models"

@@ -14,13 +14,13 @@ main.py / amo_agent.cli.app
         │
         └── amo_agent.app.AppContext  ── wires everything ──
                 │
-   ┌────────────┼───────────────┬────────────────┬────────────────┐
-   │            │               │                │                │
- agents       memory        providers        scheduler       notifications
- (runtime,    (SQLite,      (OpenAI,         (APScheduler,   (ntfy,
-  chat,        FTS5,         Anthropic,        routines,       Telegram)
-  characters,  extraction,   Gemini,           budgets)
-  conversations, embeddings) OpenRouter,
+   ┌────────────┼───────────────┬──────────────┬─────────────┐
+   │            │               │              │             │
+ agents       memory        providers       scheduler      security
+ (runtime,    (SQLite,      (OpenAI,        (APScheduler,  (permissions,
+  chat,        FTS5,         Anthropic,      routines,      audit)
+  characters,  extraction,   Gemini,         budgets,
+  conversations, embeddings) OpenRouter,     quiet hours)
   tasks)                     Ollama, custom,
    │                         mock)
    │
@@ -92,7 +92,7 @@ runtime. Editing configuration invalidates the cached instance.
    account tokens → persist the assistant message → execute any tool calls
    through the registry → persist observations → repeat.
 6. On a final text response: mark completed, append it to the conversation,
-   notify, emit events.
+   emit events.
 7. On failure/cancel/budget: persist the terminal state and error.
 
 The task's serialized messages make resume-after-restart possible. A semaphore
@@ -139,9 +139,9 @@ registration. All tool calls still pass through the same permission manager and
 audit log.
 
 Permissions are `allow`, `ask` or `deny`. With no approver, `ask` is deny. The
-defaults allow local computation and public web/memory reads; memory writes,
-notifications and scheduling ask; filesystem, shell, code execution and external
-messaging are denied.
+defaults allow local computation and public web/memory reads; memory writes and
+scheduling ask; filesystem, shell, code execution and external messaging are
+denied.
 
 ## Scheduler
 
@@ -162,21 +162,23 @@ next start.
 
 ## Notifications
 
-Channel adapters share one `NotificationManager`. It applies global and
-per-character event filters, quiet hours, redaction and truncation before
-sending. Credentials are never logged; notification text does not include
-private memory by default.
+Notifications (ntfy/Telegram) were removed. The scheduler and agent loop still
+emit activity events to the in-app event bus; nothing is sent to external
+channels. Quiet hours remain as a scheduling gate, configured per character or
+globally via `scheduler.default_quiet_hours`.
 
 ## TUI
 
 Textual widgets are split into `tui.app` (layout, bindings, live state),
-`tui.screens` (provider, character, task, memory, settings, conversation modals)
-and `tui.widgets` (multiline chat input, permission/confirm dialogs).
+`tui.screens` (provider wizard/list, character, model, model parameters, task,
+memory, settings, conversation modals) and `tui.widgets` (multiline chat input
+with Enter/Shift+Enter handling, per-message chat blocks with streaming/thinking,
+filterable lists, parameter forms, key/value editors, permission/confirm dialogs).
 
 The app builds `AppContext` on mount, subscribes to the event bus for the
 activity panel, and delegates all data operations to the same managers the CLI
-uses. Chat runs in a Textual worker; streaming deltas update a static widget and
-the final reply is appended to the log.
+uses. Chat runs in a Textual worker; streaming deltas update the last assistant
+block and the final reply is appended to the log.
 
 ## Failure handling
 

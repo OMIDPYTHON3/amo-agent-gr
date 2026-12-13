@@ -5,7 +5,7 @@
 `amo-agent-gr` is a real agent platform, not a chat wrapper: independent companion
 characters with isolated long-term memory, adaptive personalities, a plan → act →
 observe agent loop, web research, a permissioned plugin system, scheduled daily
-routines, ntfy/Telegram notifications and an OpenCode-inspired terminal UI.
+routines, quiet hours and an OpenCode-inspired terminal UI.
 
 It runs in plain Termux (no root, no Docker, no desktop GUI, no mandatory server)
 and also on any Linux/macOS terminal with Python 3.12+.
@@ -28,7 +28,6 @@ and also on any Linux/macOS terminal with Python 3.12+.
 - [Autonomous agent tasks](#autonomous-agent-tasks)
 - [Web search and browsing](#web-search-and-browsing)
 - [Plugins](#plugins)
-- [Notifications](#notifications)
 - [Scheduler and daily routines](#scheduler-and-daily-routines)
 - [Security and permissions](#security-and-permissions)
 - [Terminal UI](#terminal-ui)
@@ -273,7 +272,7 @@ silently sent or silently dropped.
 ## Characters and conversations
 
 Each character is fully independent: its own personality, memory, tasks,
-routines, notification preferences, provider/model overrides and conversations.
+routines, quiet hours, provider/model overrides and conversations.
 Memories never cross between characters.
 
 ```bash
@@ -486,38 +485,13 @@ that matters for your threat model.
 
 ## Notifications
 
-Two channels: **ntfy** and **Telegram**.
+Notifications (ntfy/Telegram) were removed in a later release. The scheduler still
+runs in-app and records completed activities in the audit trail, but nothing is
+sent to external channels.
 
-```bash
-amo-agent-gr notify test
-```
-
-Configure in `config.json` (env references recommended):
-
-```json
-{
-  "notifications": {
-    "ntfy": {
-      "enabled": true,
-      "server_url": "https://ntfy.sh",
-      "topic": "my-private-topic",
-      "token": "env:NTFY_TOKEN",
-      "priority": "default"
-    },
-    "telegram": {
-      "enabled": false,
-      "bot_token": "env:TELEGRAM_BOT_TOKEN",
-      "chat_id": "env:TELEGRAM_CHAT_ID"
-    },
-    "quiet_hours": {"enabled": true, "start": "22:00", "end": "08:00"},
-    "events": ["task_completed", "research", "scheduled_conversation", "error", "daily_summary", "character_activity"]
-  }
-}
-```
-
-Per-character preferences (events, quiet hours, preview) live in the character
-profile. Credentials are redacted from messages, logs and the audit trail; private
-memory is not included in notifications by default.
+**Quiet hours** were kept: scheduling pauses during quiet hours per character
+(and a global default from `scheduler.default_quiet_hours`). Configure them in
+the character settings or the scheduler settings in the TUI.
 
 ---
 
@@ -564,7 +538,6 @@ Restricted by default:
 | `browser` | allow | optional Playwright |
 | `memory.read` | allow | memory search |
 | `memory.write` | ask | memory write tool |
-| `notification` | ask | notify tool |
 | `scheduler` | ask | scheduler tool |
 | `filesystem` | deny | plugins only if enabled |
 | `shell` | deny | never provided built-in |
@@ -588,33 +561,42 @@ Change policy in the TUI settings screen or directly in `config.json`:
 OpenCode-inspired dark layout:
 
 - left sidebar: characters, conversations, tasks, scheduler, memory, providers, plugins
-- center: chat history, streaming responses, multiline input
-- right: live agent activity (objective, step, tool, tokens, duration, recent events)
-- footer: active bindings
+- center: chat history with per-message user/assistant/tool/error/thinking blocks,
+  streaming responses, fixed bottom multiline input
+- bottom bar: active provider · model and helpful key hints
+- dialogs: guided provider wizard, model discovery/selection, visual model parameters
 
 | Shortcut | Action |
 |---|---|
+| `Enter` | send message |
+| `Shift+Enter` | newline in the message box |
 | `Ctrl+C` | graceful shutdown (takes precedence over copy) |
-| `Ctrl+Enter` / `F5` | send message |
-| `Ctrl+P` | providers / models / parameters |
 | `Ctrl+N` | new conversation |
-| `Ctrl+T` | tasks |
+| `Ctrl+O` | toggle the sidebar |
+| `Ctrl+E` | switch model (for the active character) |
+| `Ctrl+Y` | model parameters (visual editor) |
+| `Ctrl+P` | providers |
+| `Ctrl+U` | conversations |
+| `Ctrl+T` / `F4` | tasks |
 | `Ctrl+S` | settings |
-| `Ctrl+M` | memory (when the input is not focused; `F3` always works) |
-| `Ctrl+L` | clear the chat view |
-| `Ctrl+K` | characters (when the input is not focused; `F2` always works) |
+| `Ctrl+M` / `F3` | memory |
+| `Ctrl+K` / `F2` | characters |
 | `Ctrl+R` | show/hide the activity panel |
-| `F2` / `F3` / `F4` | characters / memory / tasks |
-| `F5` | send message (reliable alternative to Ctrl+Enter) |
+| `Ctrl+L` | clear the chat view |
+| `?` | help |
 | `Escape` | close a dialog |
-| `Enter` | newline in the message box |
 
-Known terminal conflicts: `Ctrl+M` is the same byte as Enter, and TextArea uses
-`Ctrl+K` to delete a line. The `F2`/`F3` alternatives are always available; these
-conflicts cannot be fully removed by any terminal app. `Ctrl+C` quits the app
-rather than copying text; use your terminal's selection for copy.
+`Ctrl+E`, `Ctrl+Y` and `Ctrl+U` are priority bindings, so they fire even while the
+chat box is focused (otherwise the editor would treat them as "end of line",
+"redo" and "delete to line start").
 
-On narrow terminals the activity panel starts hidden; toggle it with `Ctrl+R`.
+Known terminal conflicts: `Ctrl+M` is the same byte as Enter, and the text editor
+uses `Ctrl+K` to delete a line. The `F2`/`F3`/`F4` alternatives are always
+available; these conflicts cannot be fully removed by any terminal app. `Ctrl+C`
+quits the app rather than copying text; use your terminal's selection for copy.
+
+On narrow terminals the sidebar and activity panel start hidden; toggle them with
+`Ctrl+O` / `Ctrl+R`.
 
 ---
 
@@ -629,7 +611,6 @@ amo-agent-gr provider {list,add,use,remove,show,test,models,params,preset}
 amo-agent-gr task {run,list,show,pause,resume,cancel,recover}
 amo-agent-gr memory {list,search,add,edit,delete,stats,export,import}
 amo-agent-gr scheduler {status,list,sync,add,enable,disable,run,remove}
-amo-agent-gr notify test
 amo-agent-gr plugin {list,enable,disable,reload}
 amo-agent-gr config {paths,show,init,edit}
 amo-agent-gr doctor
@@ -661,7 +642,7 @@ pytest
 Covered areas include provider configuration/switching/authentication/streaming/
 tool calling/custom parameters, character isolation, memory retrieval and
 deduplication, personality adaptation, scheduler behavior, task persistence and
-recovery, plugin permissions, notifications, permissions/audit, CLI integration,
+recovery, plugin permissions, permissions/audit, CLI integration,
 application shutdown and TUI smoke tests.
 
 ---
@@ -733,7 +714,6 @@ amo-agent-gr/
 │   ├── plugins/            # plugin API and loader
 │   ├── browser/            # search providers, fetcher, optional Playwright
 │   ├── scheduler/          # routines, jobs, budgets, activity prompts
-│   ├── notifications/      # ntfy + Telegram
 │   ├── security/           # permission manager, audit log
 │   ├── storage/            # SQLite schema
 │   ├── cli/                # argparse CLI
